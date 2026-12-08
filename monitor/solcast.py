@@ -81,8 +81,10 @@ class Solcast(logger):
         self.MinDetected = None
         self.Overproduction = 0
 
-        BatteryRemain = list(self.dataStore.query("SELECT last(\"bRemain\") * 25.6 FROM \"bms\"").get_points())[0]['last']
-        self.Log(logDebug, f"{calcTime} Remain {BatteryRemain:.0f}W {BatteryRemain/51.2:.0f}% for {Estimate}")
+        bData = list(self.dataStore.query("SELECT last(\"bRemain\") * 25.6 as bRemain, last(\"bFullCapacity\") * 25.6 as bFullCapacity FROM \"bms\" WHERE time <= now()").get_points())[0]
+        BatteryRemain = bData['bRemain']
+        BatteryFullCapacity = bData['bFullCapacity']
+        self.Log(logDebug, f"{calcTime} Remain {BatteryRemain:.0f}W {BatteryRemain/BatteryFullCapacity*100:.0f}% for {Estimate}")
 
         GenerationEstimates = self.dataStore.query(f"SELECT {Estimate} as Estimate FROM \"solcast\" WHERE time >= '{calcTime}'-30m")
         for table in GenerationEstimates:
@@ -108,20 +110,20 @@ class Solcast(logger):
                         self.Overproduction += BatteryRemain - self.MaxPowerLimit
                         BatteryRemain = self.MaxPowerLimit
                         #print(f"Battery shall be fully charged at {d} UTC")
-                    self.Log(logDebug, f"{dtKyiv(d)} load {le:.0f}W gen {ge:.0f}W Remain {BatteryRemain:.0f}W {BatteryRemain/51.20:.0f}%")
+                    self.Log(logDebug, f"{dtKyiv(d)} load {le:.0f}W gen {ge:.0f}W Remain {BatteryRemain:.0f}W {BatteryRemain/BatteryFullCapacity*100:.0f}%")
                     if self.LowDetected is None and BatteryRemain <= self.LowPower:
                         self.LowDetected = d
                         self.Log(logDebug, f"Low level detected by {dtKyiv(self.LowDetected)} for {Estimate}")
                     if self.TargetDetected is None and BatteryRemain >= self.TargetPower and diff > 0:
                         self.TargetDetected = d
                         self.Log(logDebug, f"Target level detected at {dtKyiv(self.TargetDetected)} for {Estimate}")
-                    self.Log(logDebug, f"{dtKyiv(d)} load {le:.0f} gen {ge:.0f} diff {diff:.0f} remain {BatteryRemain:.0f} {BatteryRemain/51.20:.0f}%")
+                    self.Log(logDebug, f"{dtKyiv(d)} load {le:.0f} gen {ge:.0f} diff {diff:.0f} remain {BatteryRemain:.0f} {BatteryRemain/BatteryFullCapacity*100:.0f}%")
                     if BatteryRemain <= self.MinPower:
                         self.MinDetected = d
                         self.Log(logDebug, f"!!!\a Battery would be depleted below {self.MinPower}W by {dtKyiv(d)}")
                         break
                 else:
-                    self.Log(logDebug, f"!!!\a {dtKyiv(d)} load ?? gen {record['Estimate']:.0f}W Remain {BatteryRemain:.0f}W {BatteryRemain/51.20:.0f}%")
+                    self.Log(logDebug, f"!!!\a {dtKyiv(d)} load ?? gen {record['Estimate']:.0f}W Remain {BatteryRemain:.0f}W {BatteryRemain/BatteryFullCapacity*100:.0f}%")
                     #print(f"{d.astimezone(ZoneInfo('Europe/Kyiv')).strftime('%Y-%m-%d %H:%M')} load ? gen {record['pvEstimate']:.0f}W cre {cre:.0f} {nre:.0f}W")
 
 # Example usage

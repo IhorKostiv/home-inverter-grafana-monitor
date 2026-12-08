@@ -109,7 +109,7 @@ class bmsMUST(bms, deviceModbus): #  object to communicate with and manage MUST 
                                         # 0013-0014 - - - - Reserved 
         self.bVoltages = []
         for i in range(15, 30):         # 0015-0030 Cell voltage 32byte R/UINT16 mV, Voltage of 16 cells, 2 byte for each cell 
-            if b[i] != 65535:
+            if b[i] not in [0, 65535]:
                 self.bVoltages += [b[i]/1000]
         self.bTemperatures = []
         for i in range(31, 34):         # 0031-0034 Cell temperature 8byte R/INT16 0.1℃, 4 cell temperature, 2 byte for each cell 
